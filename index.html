@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Agent - Query Your Database</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            animation: fadeIn 1s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.3em;
+        }
+
+        /* Upload Section */
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #e0e7ff 0%, #c3cfe2 100%);
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e0e7ff;
+            transform: scale(1.02);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .db-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .db-info.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Query Section */
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 10px 5px 10px 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #868f96 0%, #596164 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            padding: 10px 16px;
+            font-size: 14px;
+            margin: 5px;
+        }
+
+        /* Sample Questions */
+        .sample-questions {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .sample-questions h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        /* Status */
+        .status {
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status.success {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+        }
+
+        /* Results */
+        .results-container {
+            grid-column: 1 / -1;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            animation: slideIn 0.5s ease;
+        }
+
+        .result-question {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .result-answer {
+            color: #555;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 SQL Agent</h1>
+            <p>Query your database using natural language</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Database Upload Card -->
+            <div class="card">
+                <h2 class="card-title">
+                    <span class="icon">📁</span>
+                    Database Manager
+                </h2>
+                
+                <!-- Sample Database Section -->
+                <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 10px; color: #333;">🎯 Try Sample Database</h3>
+                    <p style="font-size: 0.95em; color: #555; margin-bottom: 15px;">
+                        Test the agent with our Chinook sample database (music store data)
+                    </p>
+                    <button class="btn" onclick="loadSampleDb()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        🎵 Load Chinook Sample DB
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div style="text-align: center; margin: 20px 0; color: #999; font-weight: 600;">
+                    OR
+                </div>
+
+                <!-- Upload Your Own -->
+                <h3 style="margin-bottom: 15px; color: #555;">📤 Upload Your Own Database</h3>
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">☁️</div>
+                    <h3>Upload Your Database</h3>
+                    <p>Click or drag & drop your .db, .sqlite, or .sqlite3 file</p>
+                    <p style="font-size: 0.9em; color: #666; margin-top: 10px;">Max size: 100MB</p>
+                    <input type="file" id="fileInput" accept=".db,.sqlite,.sqlite3">
+                </div>
+
+                <div id="dbInfo" class="db-info">
+                    <h4>📊 Current Database: <span id="dbName">Chinook.db</span></h4>
+                    <p>Tables: <span id="tableCount" class="badge">0</span></p>
+                </div>
+
+                <div id="uploadStatus"></div>
+            </div>
+
+            <!-- Query Card -->
+            <div class="card">
+                <h2 class="card-title">
+                    <span class="icon">💬</span>
+                    Ask Questions
+                </h2>
+
+                <div class="sample-questions">
+                    <h3>💡 Sample Questions</h3>
+                    <div id="sampleQuestions">Loading...</div>
+                </div>
+
+                <textarea 
+                    id="questionInput" 
+                    placeholder="Type your question here... e.g., 'What are the top 5 selling products?'"
+                ></textarea>
+                
+                <button id="submitBtn" class="btn" onclick="submitQuery()">
+                    🚀 Ask Question
+                </button>
+                
+                <button class="btn btn-secondary" onclick="clearResults()">
+                    🗑️ Clear Results
+                </button>
+
+                <div id="healthStatus" class="status">Checking system...</div>
+            </div>
+
+            <!-- Results Card -->
+            <div class="card results-container">
+                <h2 class="card-title">
+                    <span class="icon">📋</span>
+                    Results
+                </h2>
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 20px; color: #667eea; font-weight: 600;">Processing your query...</p>
+                </div>
+                <div id="results"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isLoading = false;
+        const API_BASE = 'http://localhost:8080';  
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Page loaded, API base:', API_BASE);
+            checkHealth();
+            loadSampleQuestions();
+            setupDragAndDrop();
+        });
+
+        // Drag and drop
+        function setupDragAndDrop() {
+            const uploadArea = document.getElementById('uploadArea');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, () => {
+                    uploadArea.classList.add('dragover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, () => {
+                    uploadArea.classList.remove('dragover');
+                }, false);
+            });
+
+            uploadArea.addEventListener('drop', handleDrop, false);
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            handleFiles(e.target.files);
+        });
+
+        async function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = '<div class="status">📤 Uploading database...</div>';
+
+            try {
+                console.log('Uploading to:', `${API_BASE}/api/upload-db`);
+                const response = await fetch(`${API_BASE}/api/upload-db`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                console.log('Upload response:', data);
+
+                if (data.success) {
+                    statusDiv.innerHTML = `<div class="status success">✅ ${data.message}</div>`;
+                    document.getElementById('dbName').textContent = data.filename;
+                    document.getElementById('tableCount').textContent = data.tables.length;
+                    document.getElementById('dbInfo').classList.add('active');
+                    checkHealth();
+                } else {
+                    statusDiv.innerHTML = `<div class="status error">❌ ${data.error}</div>`;
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                statusDiv.innerHTML = `<div class="status error">❌ Upload failed: ${error.message}</div>`;
+            }
+        }
+
+        async function loadSampleDb() {
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = '<div class="status">🎵 Loading Chinook sample database...</div>';
+
+            try {
+                console.log('Loading sample DB from:', `${API_BASE}/api/load-sample-db`);
+                const response = await fetch(`${API_BASE}/api/load-sample-db`, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+                console.log('Sample DB response:', data);
+
+                if (data.success) {
+                    statusDiv.innerHTML = `<div class="status success">✅ ${data.message}</div>`;
+                    document.getElementById('dbName').textContent = data.filename;
+                    document.getElementById('tableCount').textContent = data.tables.length;
+                    document.getElementById('dbInfo').classList.add('active');
+                    checkHealth();
+                } else {
+                    statusDiv.innerHTML = `<div class="status error">❌ ${data.error}</div>`;
+                }
+            } catch (error) {
+                console.error('Load sample DB error:', error);
+                statusDiv.innerHTML = `<div class="status error">❌ Failed to load: ${error.message}</div>`;
+            }
+        }
+
+        async function checkHealth() {
+            try {
+                console.log('Checking health at:', `${API_BASE}/api/health`);
+                const response = await fetch(`${API_BASE}/api/health`);
+                const data = await response.json();
+                console.log('Health response:', data);
+                
+                const statusDiv = document.getElementById('healthStatus');
+                if (data.status === 'healthy') {
+                    statusDiv.innerHTML = '✅ System Ready!';
+                    statusDiv.className = 'status success';
+                    if (data.current_db) {
+                        document.getElementById('dbName').textContent = data.current_db;
+                        document.getElementById('dbInfo').classList.add('active');
+                    }
+                } else {
+                    statusDiv.innerHTML = '❌ System Not Ready';
+                    statusDiv.className = 'status error';
+                }
+            } catch (error) {
+                console.error('Health check error:', error);
+                document.getElementById('healthStatus').innerHTML = `❌ Connection Error: ${error.message}`;
+                document.getElementById('healthStatus').className = 'status error';
+            }
+        }
+
+        async function loadSampleQuestions() {
+            try {
+                console.log('Loading questions from:', `${API_BASE}/api/sample-questions`);
+                const response = await fetch(`${API_BASE}/api/sample-questions`);
+                const data = await response.json();
+                console.log('Questions response:', data);
+                
+                const container = document.getElementById('sampleQuestions');
+                container.innerHTML = '';
+                
+                data.questions.forEach(question => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn btn-success';
+                    btn.textContent = question;
+                    btn.onclick = () => {
+                        document.getElementById('questionInput').value = question;
+                    };
+                    container.appendChild(btn);
+                });
+            } catch (error) {
+                console.error('Load questions error:', error);
+                document.getElementById('sampleQuestions').innerHTML = 'Error loading questions';
+            }
+        }
+
+        async function submitQuery() {
+            const question = document.getElementById('questionInput').value.trim();
+            
+            if (!question) {
+                alert('Please enter a question!');
+                return;
+            }
+
+            if (isLoading) return;
+
+            isLoading = true;
+            const loadingDiv = document.getElementById('loading');
+            loadingDiv.classList.add('active');
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Processing...';
+
+            try {
+                console.log('Submitting query to:', `${API_BASE}/api/query`);
+                const response = await fetch(`${API_BASE}/api/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ question })
+                });
+
+                const data = await response.json();
+                console.log('Query response:', data);
+
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    displayError(data.error || 'Unknown error occurred');
+                }
+
+            } catch (error) {
+                console.error('Query error:', error);
+                displayError(`Network error: ${error.message}`);
+            } finally {
+                loadingDiv.classList.remove('active');
+                isLoading = false;
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Ask Question';
+            }
+        }
+
+        function displayResult(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            const resultCard = document.createElement('div');
+            resultCard.className = 'result-card';
+            resultCard.innerHTML = `
+                <div class="result-question">❓ ${data.question}</div>
+                <div class="result-answer">💡 ${data.answer}</div>
+            `;
+            
+            resultsDiv.insertBefore(resultCard, resultsDiv.firstChild);
+        }
+
+        function displayError(error) {
+            const resultsDiv = document.getElementById('results');
+            
+            const errorCard = document.createElement('div');
+            errorCard.className = 'status error';
+            errorCard.innerHTML = `❌ Error: ${error}`;
+            
+            resultsDiv.insertBefore(errorCard, resultsDiv.firstChild);
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('questionInput').value = '';
+        }
+    </script>
+</body>
+</html>
